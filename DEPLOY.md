@@ -15,12 +15,9 @@ Free tiers can sleep or have usage limits; verify current limits when you sign u
 
 ## 1. Put the code on GitHub
 
-Render deploys from a Git repository. The workspace is not a Git repo yet, so from `D:\AI Engineer`:
+The repository is already initialized and committed on `main`. Create an empty GitHub repository, then from `D:\AI Engineer`:
 
 ```powershell
-git init
-git add .
-git commit -m "AI Engineer 60 public deployment"
 git remote add origin https://github.com/<your-username>/ai-engineer-60.git
 git push -u origin main
 ```
