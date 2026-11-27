@@ -1,0 +1,59 @@
+# AI Engineer 60 deployment stack.
+#
+# Self-hosted Judge0 is OPTIONAL and is intentionally not included here. Docker
+# is unavailable in this local environment, so the backend uses the public
+# Judge0 CE endpoint configured by JUDGE0_URL in .env. For a private deployment,
+# run Judge0 separately and point JUDGE0_URL / JUDGE0_API_KEY /
+# JUDGE0_PYTHON_ID at that instance. The local Python runner is disabled in
+# production and is not a substitute for Judge0.
+
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-aiengineer60}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+      POSTGRES_DB: ${POSTGRES_DB:-aiengineer60}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-aiengineer60} -d ${POSTGRES_DB:-aiengineer60}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-aiengineer60}:${POSTGRES_PASSWORD:-change-me}@postgres:5432/${POSTGRES_DB:-aiengineer60}
+      ENVIRONMENT: production
+      DEBUG: "false"
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:3000}
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=5)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
